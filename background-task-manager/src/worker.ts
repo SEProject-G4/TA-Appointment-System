@@ -2,8 +2,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import mongoose from "mongoose";
-import { Worker } from "bullmq";
-import * as EmailTemplates from "./emails";
+import { createEmailWorker } from "./emailWorker";
 import { startScheduler } from "./scheduler";
 import { transporter } from "./transporter";
 
@@ -26,38 +25,7 @@ connectDB().then(() => {
   console.log("✅ Background task manager initialized");
 });
 
-const TemplateMap: Record<string, Function> = {
-  MODULE_NOTIFYING: EmailTemplates.getModuleNotifyingEmail,
-  ADVERTISING_ONE_MODULE: EmailTemplates.getOneModuleAdvertisingEmail,
-  ADVERTISING_MODULES: EmailTemplates.getModulesAdvertisingEmail,
-  MODULES_READY_FOR_APPROVAL: EmailTemplates.getModulesReadyForApprovalEmail,
-  APPROVE_TA_REQUESTS: EmailTemplates.getApproveTARequestsForModuleEmail,
-  PROVIDE_DETAILS_FOR_APPOINTMENT:
-    EmailTemplates.getProvideNecessaryDetailsForAppointmentEmail,
-  TAS_READY_FOR_APPOINTMENT: EmailTemplates.getTAsReadyForAppointmentEmail,
-};
-
-const worker = new Worker(
-  "email-queue",
-  async (job) => {
-    const { from, recipients, params } = job.data;
-    const templateId = job.name;
-    console.log(`Processing ${templateId} for ${recipients.join(", ")}...`);
-
-    const templateFunction = TemplateMap[templateId];
-    if (!templateFunction) throw new Error(`Template ${templateId} not found`);
-
-    const { subject, html } = templateFunction(params);
-
-    await transporter.sendMail({
-      from: `"${from}" <${process.env.EMAIL_USER}>`,
-      to: recipients,
-      subject,
-      html,
-    });
-
-    console.log(`Email ${templateId} sent to ${recipients.join(", ")}`);
-  },
+const worker = createEmailWorker(
   {
     connection: {
       host: process.env.REDDIS_HOST,
@@ -65,7 +33,9 @@ const worker = new Worker(
       password: process.env.REDDIS_PASSWORD,
     },
     concurrency: 5,
-  }
+  },
+  process.env.EMAIL_USER,
+  (message) => transporter.sendMail(message)
 );
 
 worker.on("completed", (job) => console.log(`Job ${job.id} done!`));

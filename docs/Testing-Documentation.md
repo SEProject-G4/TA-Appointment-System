@@ -1,5 +1,29 @@
 # 5. System Testing and Analysis
 
+## Backend migration baseline
+
+The lecturer-list contract test uses the Express app and seeds a disposable MongoDB database. The email worker test runs a real BullMQ job in an isolated Redis key prefix and records the rendered message through a fake mail transport.
+
+Start dedicated test instances of MongoDB and Redis. If you use Docker with Linux containers, run these commands in separate terminal windows.
+
+```sh
+docker run --rm -p 127.0.0.1:27018:27017 mongo:8
+docker run --rm -p 127.0.0.1:6380:6379 redis:7
+```
+
+For a native setup, start `mongod --bind_ip 127.0.0.1 --port 27018 --dbpath <test-directory>` with a new empty data directory. Start `redis-server --bind 127.0.0.1 --port 6380 --save "" --appendonly no` in a separate terminal, or inside WSL on Windows.
+
+From the repository root, install the package dependencies and run the tests.
+
+```sh
+npm --prefix server ci
+npm --prefix background-task-manager ci
+npm --prefix server test
+npm --prefix background-task-manager test
+```
+
+The default test endpoints are MongoDB on `127.0.0.1:27018` and Redis on `127.0.0.1:6380`. Set `TEST_MONGO_URI` or `TEST_REDIS_PORT` if your local test services use different endpoints. The tests remove their generated database and Redis queue during teardown. Stop the temporary services when finished.
+
 ## 5.1 Testing Approach
 
 ### 5.1.1 Overview

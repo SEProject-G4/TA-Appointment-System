@@ -10,7 +10,7 @@
     "build": "rimraf dist && tsc",
     "start": "npm run build && node dist/worker.js",
     "dev": "ts-node-dev --respawn src/worker.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --require ts-node/register/transpile-only --test test/email-worker.integration.test.cjs"
   },
   "dependencies": {
     "bullmq": "^5.66.2",
