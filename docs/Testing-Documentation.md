@@ -24,6 +24,25 @@ npm --prefix background-task-manager test
 
 The default test endpoints are MongoDB on `127.0.0.1:27018` and Redis on `127.0.0.1:6380`. Set `TEST_MONGO_URI` or `TEST_REDIS_PORT` if your local test services use different endpoints. The tests remove their generated database and Redis queue during teardown. Stop the temporary services when finished.
 
+### Express and NestJS lecturer-list parity
+
+With the test MongoDB instance running, build the Nest API from the repository root.
+
+```sh
+npm --prefix server-nest ci
+npm --prefix server-nest run build:api
+```
+
+Set `TEST_NEST_LECTURERS=1` for `npm --prefix server test`. In PowerShell, run the following commands.
+
+```powershell
+$env:TEST_NEST_LECTURERS = '1'
+npm --prefix server test
+Remove-Item Env:TEST_NEST_LECTURERS
+```
+
+The suite starts Nest on an ephemeral port and runs the same assertions against both backends. Both use the same disposable MongoDB database and cookies issued through Express session middleware.
+
 ## 5.1 Testing Approach
 
 ### 5.1.1 Overview
